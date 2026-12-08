@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import connectToDatabase from "@/lib/db";
+import connectToDatabase, { isValidObjectId } from "@/lib/db";
 import {
   Project,
   Task,
@@ -16,8 +16,12 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await connectToDatabase();
     const { id } = await params;
+    if (!isValidObjectId(id)) {
+      return NextResponse.json({ error: "Invalid project ID" }, { status: 400 });
+    }
+
+    await connectToDatabase();
 
     const project = await Project.findById(id)
       .populate("clientId", "name company email phone")
@@ -77,8 +81,12 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await connectToDatabase();
     const { id } = await params;
+    if (!isValidObjectId(id)) {
+      return NextResponse.json({ error: "Invalid project ID" }, { status: 400 });
+    }
+
+    await connectToDatabase();
     const body = await req.json();
 
     const existing = await Project.findById(id);
@@ -87,11 +95,15 @@ export async function PUT(
     }
 
     if (body.progress !== undefined) {
-      existing.progress = Number(body.progress);
+      const nextProgress = Math.min(100, Math.max(0, Number(body.progress) || 0));
+      existing.progress = nextProgress;
+      const note = body.progressDescription?.trim();
 
       await Activity.create({
         title: "Progress Updated",
-        description: `Project "${existing.title}" progress set to ${body.progress}%`,
+        description: note
+          ? `Project "${existing.title}" progress set to ${nextProgress}% — ${note}`
+          : `Project "${existing.title}" progress set to ${nextProgress}%`,
         projectId: existing._id,
         clientId: existing.clientId,
         type: "Progress Update",
@@ -125,8 +137,12 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await connectToDatabase();
     const { id } = await params;
+    if (!isValidObjectId(id)) {
+      return NextResponse.json({ error: "Invalid project ID" }, { status: 400 });
+    }
+
+    await connectToDatabase();
     const project = await Project.findByIdAndDelete(id);
 
     if (!project) {

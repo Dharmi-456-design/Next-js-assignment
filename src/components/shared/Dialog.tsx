@@ -56,13 +56,15 @@ export function Dialog({
 
       {/* Dialog card */}
       <div
+        role="dialog"
+        aria-modal="true"
         className={cn(
-          "relative w-full bg-white rounded-lg border border-[#E5E7E2] shadow-xl overflow-hidden z-10 transition-all",
+          "relative w-full bg-white rounded-xl border border-[#E5E7E2] shadow-2xl overflow-hidden z-10 transition-all my-auto",
           maxWidthClass
         )}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E5E7E2] bg-[#F7F7F4]/60">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E5E7E2] bg-[#F7F7F4]/70">
           <div>
             <h3 className="text-base font-semibold text-[#20231F]">{title}</h3>
             {description && (
@@ -70,15 +72,17 @@ export function Dialog({
             )}
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded-md text-[#747970] hover:text-[#20231F] hover:bg-[#E5E7E2]/50 transition-colors cursor-pointer"
+            aria-label="Close modal"
+            className="p-1.5 rounded-lg text-[#747970] hover:text-[#20231F] hover:bg-[#E5E7E2]/60 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-6">{children}</div>
+        <div className="p-6 max-h-[82vh] overflow-y-auto">{children}</div>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import connectToDatabase from "@/lib/db";
+import connectToDatabase, { isValidObjectId } from "@/lib/db";
 import { Task, Activity } from "@/models";
 
 // PUT /api/tasks/[id] — updates task details or status and logs status transitions.
@@ -8,8 +8,12 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await connectToDatabase();
     const { id } = await params;
+    if (!isValidObjectId(id)) {
+      return NextResponse.json({ error: "Invalid task ID" }, { status: 400 });
+    }
+
+    await connectToDatabase();
     const body = await req.json();
 
     const existing = await Task.findById(id);
@@ -51,8 +55,12 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await connectToDatabase();
     const { id } = await params;
+    if (!isValidObjectId(id)) {
+      return NextResponse.json({ error: "Invalid task ID" }, { status: 400 });
+    }
+
+    await connectToDatabase();
     const task = await Task.findByIdAndDelete(id);
 
     if (!task) {

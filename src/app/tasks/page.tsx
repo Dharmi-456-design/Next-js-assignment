@@ -18,12 +18,21 @@ import {
   Clock,
   Trash2,
   X,
+  AlertCircle,
 } from "lucide-react";
+
+const PRIORITY_BORDER: Record<string, string> = {
+  High: "border-l-[3px] border-l-[#B94B45]",
+  Medium: "border-l-[3px] border-l-[#B78035]",
+  Low: "border-l-[3px] border-l-[#587B91]",
+};
 
 export default function TasksPage() {
   const [tasks, setTasks] = useState<ITaskData[]>([]);
   const [projects, setProjects] = useState<IProjectData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   // Filters & Controls
   const [searchQuery, setSearchQuery] = useState("");
@@ -47,6 +56,7 @@ export default function TasksPage() {
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
+      setError(null);
       const [tRes, pRes] = await Promise.all([
         fetch("/api/tasks"),
         fetch("/api/projects"),
@@ -54,6 +64,9 @@ export default function TasksPage() {
       if (tRes.ok) {
         const tJson = await tRes.json();
         setTasks(tJson);
+      } else {
+        const err = await tRes.json().catch(() => ({}));
+        setError(err.error || "Failed to load tasks.");
       }
       if (pRes.ok) {
         const pJson = await pRes.json();
@@ -64,6 +77,7 @@ export default function TasksPage() {
       }
     } catch (err) {
       console.error(err);
+      setError("Network error while loading tasks.");
     } finally {
       setLoading(false);
     }
@@ -75,7 +89,11 @@ export default function TasksPage() {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.title || !formData.projectId) return;
+    setFormError(null);
+    if (!formData.title.trim() || !formData.projectId) {
+      setFormError("Task title and associated project are required.");
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch("/api/tasks", {
@@ -94,9 +112,13 @@ export default function TasksPage() {
           status: "To Do",
         });
         fetchData();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        setFormError(err.error || "Failed to create task.");
       }
     } catch (e) {
       console.error(e);
+      setFormError("Network error while creating task.");
     } finally {
       setSubmitting(false);
     }
@@ -167,7 +189,10 @@ export default function TasksPage() {
             variant="primary"
             size="md"
             icon={<Plus className="w-3.5 h-3.5" />}
-            onClick={() => setIsModalOpen(true)}
+            onClick={() => {
+              setFormError(null);
+              setIsModalOpen(true);
+            }}
           >
             New task
           </Button>
@@ -175,7 +200,7 @@ export default function TasksPage() {
       />
 
       {/* Toolbar */}
-      <div className="bg-white p-3 rounded-lg border border-[#E5E7E2] shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
+      <div className="bg-white p-3 rounded-xl border border-[#E5E7E2] shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
         <div className="relative w-full md:w-72">
           <Search className="w-4 h-4 text-[#92978F] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -266,8 +291,14 @@ export default function TasksPage() {
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-64 bg-white border border-[#E5E7E2] rounded-lg animate-pulse" />
+            <div key={i} className="h-64 bg-white border border-[#E5E7E2] rounded-xl animate-pulse" />
           ))}
+        </div>
+      ) : error ? (
+        <div className="p-8 text-center bg-white rounded-xl border border-[#E5E7E2] space-y-3">
+          <AlertCircle className="w-7 h-7 text-[#B94B45] mx-auto" />
+          <p className="text-xs text-[#747970]">{error}</p>
+          <Button size="sm" onClick={fetchData}>Retry</Button>
         </div>
       ) : filteredTasks.length === 0 ? (
         <EmptyState
@@ -315,7 +346,7 @@ export default function TasksPage() {
                 return (
                   <div
                     key={task._id}
-                    className="p-3.5 rounded-lg bg-white border border-[#E5E7E2] shadow-xs space-y-2.5 hover:border-[#426B50]/40 transition-all"
+                    className={`p-3.5 rounded-xl bg-white border border-[#E5E7E2] shadow-xs space-y-2.5 hover:border-[#426B50]/40 transition-all ${PRIORITY_BORDER[task.priority] || ""}`}
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span className="text-[11px] font-medium text-[#747970] line-clamp-1">
@@ -383,7 +414,7 @@ export default function TasksPage() {
                 return (
                   <div
                     key={task._id}
-                    className="p-3.5 rounded-lg bg-white border border-[#E5E7E2] shadow-xs space-y-2.5 hover:border-[#426B50]/40 transition-all"
+                    className={`p-3.5 rounded-xl bg-white border border-[#E5E7E2] shadow-xs space-y-2.5 hover:border-[#426B50]/40 transition-all ${PRIORITY_BORDER[task.priority] || ""}`}
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span className="text-[11px] font-medium text-[#747970] line-clamp-1">
@@ -579,6 +610,11 @@ export default function TasksPage() {
         description="Add a task with deadline and project assignment."
       >
         <form onSubmit={handleCreate} className="space-y-4">
+          {formError && (
+            <div className="p-2.5 rounded-lg bg-[#B94B45]/10 border border-[#B94B45]/25 text-xs text-[#B94B45]">
+              {formError}
+            </div>
+          )}
           <Input
             label="Task Title"
             required

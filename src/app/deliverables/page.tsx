@@ -17,12 +17,15 @@ import {
   Trash2,
   Paperclip,
   X,
+  AlertCircle,
 } from "lucide-react";
 
 export default function DeliverablesPage() {
   const [deliverables, setDeliverables] = useState<IDeliverableData[]>([]);
   const [projects, setProjects] = useState<IProjectData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -45,6 +48,7 @@ export default function DeliverablesPage() {
   const fetchData = async () => {
     try {
       setLoading(true);
+      setError(null);
       const [dRes, pRes] = await Promise.all([
         fetch("/api/deliverables"),
         fetch("/api/projects"),
@@ -52,6 +56,9 @@ export default function DeliverablesPage() {
       if (dRes.ok) {
         const dJson = await dRes.json();
         setDeliverables(dJson);
+      } else {
+        const err = await dRes.json().catch(() => ({}));
+        setError(err.error || "Failed to load deliverables.");
       }
       if (pRes.ok) {
         const pJson = await pRes.json();
@@ -62,6 +69,7 @@ export default function DeliverablesPage() {
       }
     } catch (err) {
       console.error(err);
+      setError("Network error while loading deliverables.");
     } finally {
       setLoading(false);
     }
@@ -73,7 +81,11 @@ export default function DeliverablesPage() {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.title || !formData.projectId) return;
+    setFormError(null);
+    if (!formData.title.trim() || !formData.projectId) {
+      setFormError("Deliverable title and project are required.");
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch("/api/deliverables", {
@@ -93,9 +105,13 @@ export default function DeliverablesPage() {
           status: "Pending",
         });
         fetchData();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        setFormError(err.error || "Failed to add deliverable.");
       }
     } catch (e) {
       console.error(e);
+      setFormError("Network error while adding deliverable.");
     } finally {
       setSubmitting(false);
     }
@@ -155,15 +171,40 @@ export default function DeliverablesPage() {
             variant="primary"
             size="md"
             icon={<Plus className="w-3.5 h-3.5" />}
-            onClick={() => setIsModalOpen(true)}
+            onClick={() => {
+              setFormError(null);
+              setIsModalOpen(true);
+            }}
           >
             New deliverable
           </Button>
         }
       />
 
+      {/* Deliverable Status Summary Strip */}
+      {!loading && !error && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {[
+            { label: "PENDING", status: "Pending", color: "text-[#B78035]" },
+            { label: "SUBMITTED", status: "Submitted", color: "text-[#426B50]" },
+            { label: "APPROVED", status: "Approved", color: "text-[#3F7954]" },
+            { label: "REVISION REQUIRED", status: "Revision Required", color: "text-[#B94B45]" },
+          ].map((stat) => (
+            <div
+              key={stat.status}
+              className="p-4 rounded-xl bg-white border border-[#E5E7E2] shadow-[0_1px_2px_rgba(32,35,31,0.04)]"
+            >
+              <span className="text-[11px] font-medium text-[#747970] block">{stat.label}</span>
+              <div className={`text-xl font-bold mt-0.5 tabular-nums ${stat.color}`}>
+                {deliverables.filter((d) => d.status === stat.status).length}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Toolbar */}
-      <div className="bg-white p-3 rounded-lg border border-[#E5E7E2] shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
+      <div className="bg-white p-3 rounded-xl border border-[#E5E7E2] shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
         <div className="relative w-full md:w-72">
           <Search className="w-4 h-4 text-[#92978F] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -215,8 +256,14 @@ export default function DeliverablesPage() {
       {loading ? (
         <div className="space-y-2">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-16 bg-white border border-[#E5E7E2] rounded-md animate-pulse" />
+            <div key={i} className="h-16 bg-white border border-[#E5E7E2] rounded-xl animate-pulse" />
           ))}
+        </div>
+      ) : error ? (
+        <div className="p-8 text-center bg-white rounded-xl border border-[#E5E7E2] space-y-3">
+          <AlertCircle className="w-7 h-7 text-[#B94B45] mx-auto" />
+          <p className="text-xs text-[#747970]">{error}</p>
+          <Button size="sm" onClick={fetchData}>Retry</Button>
         </div>
       ) : filteredDeliverables.length === 0 ? (
         <EmptyState
@@ -331,6 +378,11 @@ export default function DeliverablesPage() {
         description="Register a deliverable or client sign-off link."
       >
         <form onSubmit={handleCreate} className="space-y-4">
+          {formError && (
+            <div className="p-2.5 rounded-lg bg-[#B94B45]/10 border border-[#B94B45]/25 text-xs text-[#B94B45]">
+              {formError}
+            </div>
+          )}
           <Input
             label="Deliverable Title"
             required

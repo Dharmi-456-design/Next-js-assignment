@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import connectToDatabase from "@/lib/db";
+import connectToDatabase, { isValidObjectId } from "@/lib/db";
 import { Deliverable, Activity } from "@/models";
 
 // PUT /api/deliverables/[id] — updates deliverable metadata and status.
@@ -8,8 +8,12 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await connectToDatabase();
     const { id } = await params;
+    if (!isValidObjectId(id)) {
+      return NextResponse.json({ error: "Invalid deliverable ID" }, { status: 400 });
+    }
+
+    await connectToDatabase();
     const body = await req.json();
 
     const existing = await Deliverable.findById(id);
@@ -55,8 +59,12 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await connectToDatabase();
     const { id } = await params;
+    if (!isValidObjectId(id)) {
+      return NextResponse.json({ error: "Invalid deliverable ID" }, { status: 400 });
+    }
+
+    await connectToDatabase();
     const deliverable = await Deliverable.findByIdAndDelete(id);
 
     if (!deliverable) {

@@ -31,6 +31,7 @@ import {
   Calendar,
   ArrowLeft,
   CheckCircle2,
+  AlertCircle,
 } from "lucide-react";
 
 type ProjectTabKey =
@@ -40,6 +41,15 @@ type ProjectTabKey =
   | "deliverables"
   | "payments"
   | "activity";
+
+const TAB_CTA_LABEL: Record<ProjectTabKey, string> = {
+  overview: "Add Task",
+  tasks: "Add Task",
+  milestones: "Add Milestone",
+  deliverables: "Add Deliverable",
+  payments: "Record Payment",
+  activity: "Add Task",
+};
 
 interface ProjectWorkspaceData {
   project: IProjectData;
@@ -67,9 +77,8 @@ export default function ProjectDetailPage({
 
   const [data, setData] = useState<ProjectWorkspaceData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<
-    "overview" | "tasks" | "milestones" | "deliverables" | "payments" | "activity"
-  >("overview");
+  const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<ProjectTabKey>("overview");
 
   // Modals
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
@@ -122,6 +131,7 @@ export default function ProjectDetailPage({
   const fetchProjectData = async () => {
     try {
       setLoading(true);
+      setError(null);
       const res = await fetch(`/api/projects/${id}`);
       if (res.ok) {
         const json = await res.json();
@@ -130,9 +140,13 @@ export default function ProjectDetailPage({
           progress: json.project.progress || 0,
           progressDescription: "",
         });
+      } else {
+        const err = await res.json().catch(() => ({}));
+        setError(err.error || "Project could not be found.");
       }
     } catch (err) {
       console.error(err);
+      setError("Network error loading project workspace.");
     } finally {
       setLoading(false);
     }
@@ -347,16 +361,33 @@ export default function ProjectDetailPage({
     }
   };
 
-  if (loading || !data) {
+  if (loading) {
     return (
       <div className="space-y-6">
         <div className="h-6 w-32 bg-[#E5E7E2]/60 rounded-md animate-pulse" />
         <div className="h-10 w-96 bg-[#E5E7E2]/60 rounded-md animate-pulse" />
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-20 bg-white border border-[#E5E7E2] rounded-lg animate-pulse" />
+            <div key={i} className="h-20 bg-white border border-[#E5E7E2] rounded-xl animate-pulse" />
           ))}
         </div>
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="p-8 text-center bg-white rounded-xl border border-[#E5E7E2] shadow-xs space-y-3">
+        <AlertCircle className="w-8 h-8 text-[#B94B45] mx-auto" />
+        <h3 className="text-sm font-semibold text-[#20231F]">Project not found</h3>
+        <p className="text-xs text-[#747970]">{error || "Unable to load project workspace."}</p>
+        <Link
+          href="/projects"
+          className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#426B50] text-white text-xs font-medium hover:bg-[#34573F]"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Back to Projects</span>
+        </Link>
       </div>
     );
   }
@@ -422,7 +453,7 @@ export default function ProjectDetailPage({
               }}
               icon={<Plus className="w-3.5 h-3.5" />}
             >
-              Add {activeTab === "overview" ? "Task" : activeTab.slice(0, -1)}
+              {TAB_CTA_LABEL[activeTab]}
             </Button>
           </div>
         </div>
@@ -604,57 +635,59 @@ export default function ProjectDetailPage({
           </div>
 
           {tasks.length > 0 ? (
-            <div className="bg-white rounded-lg border border-[#E5E7E2] shadow-xs overflow-hidden">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#F7F7F4]/70 text-[#747970] font-medium border-b border-[#E5E7E2]">
-                  <tr>
-                    <th className="py-2.5 px-4">Task</th>
-                    <th className="py-2.5 px-4">Priority</th>
-                    <th className="py-2.5 px-4">Due Date</th>
-                    <th className="py-2.5 px-4">Status</th>
-                    <th className="py-2.5 px-4 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E5E7E2]">
-                  {tasks.map((task) => (
-                    <tr key={task._id} className="hover:bg-[#F7F7F4]/40 transition-colors">
-                      <td className="py-2.5 px-4">
-                        <span className={`font-medium ${task.status === "Completed" ? "line-through text-[#747970]" : "text-[#20231F]"}`}>
-                          {task.title}
-                        </span>
-                        {task.description && (
-                          <p className="text-[11px] text-[#747970]">{task.description}</p>
-                        )}
-                      </td>
-                      <td className="py-2.5 px-4">
-                        <StatusBadge status={task.priority} />
-                      </td>
-                      <td className="py-2.5 px-4 text-[#747970]">
-                        {formatDate(task.dueDate)}
-                      </td>
-                      <td className="py-2.5 px-4">
-                        <select
-                          value={task.status}
-                          onChange={(e) => handleTaskStatusChange(task._id, e.target.value)}
-                          className="px-2 py-1 text-xs bg-white border border-[#E5E7E2] rounded cursor-pointer"
-                        >
-                          <option value="To Do">To Do</option>
-                          <option value="In Progress">In Progress</option>
-                          <option value="Completed">Completed</option>
-                        </select>
-                      </td>
-                      <td className="py-2.5 px-4 text-right">
-                        <button
-                          onClick={() => handleTaskStatusChange(task._id, task.status === "Completed" ? "In Progress" : "Completed")}
-                          className="text-xs text-[#426B50] font-medium hover:underline cursor-pointer"
-                        >
-                          {task.status === "Completed" ? "Reopen" : "Mark Done"}
-                        </button>
-                      </td>
+            <div className="bg-white rounded-xl border border-[#E5E7E2] shadow-xs overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#F7F7F4]/70 text-[#747970] font-medium border-b border-[#E5E7E2]">
+                    <tr>
+                      <th className="py-2.5 px-4">Task</th>
+                      <th className="py-2.5 px-4">Priority</th>
+                      <th className="py-2.5 px-4">Due Date</th>
+                      <th className="py-2.5 px-4">Status</th>
+                      <th className="py-2.5 px-4 text-right">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-[#E5E7E2]">
+                    {tasks.map((task) => (
+                      <tr key={task._id} className="hover:bg-[#F7F7F4]/40 transition-colors">
+                        <td className="py-2.5 px-4">
+                          <span className={`font-medium ${task.status === "Completed" ? "line-through text-[#747970]" : "text-[#20231F]"}`}>
+                            {task.title}
+                          </span>
+                          {task.description && (
+                            <p className="text-[11px] text-[#747970]">{task.description}</p>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-4">
+                          <StatusBadge status={task.priority} />
+                        </td>
+                        <td className="py-2.5 px-4 text-[#747970]">
+                          {formatDate(task.dueDate)}
+                        </td>
+                        <td className="py-2.5 px-4">
+                          <select
+                            value={task.status}
+                            onChange={(e) => handleTaskStatusChange(task._id, e.target.value)}
+                            className="px-2 py-1 text-xs bg-white border border-[#E5E7E2] rounded cursor-pointer"
+                          >
+                            <option value="To Do">To Do</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Completed">Completed</option>
+                          </select>
+                        </td>
+                        <td className="py-2.5 px-4 text-right">
+                          <button
+                            onClick={() => handleTaskStatusChange(task._id, task.status === "Completed" ? "In Progress" : "Completed")}
+                            className="text-xs text-[#426B50] font-medium hover:underline cursor-pointer"
+                          >
+                            {task.status === "Completed" ? "Reopen" : "Mark Done"}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           ) : (
             <EmptyState
@@ -761,63 +794,65 @@ export default function ProjectDetailPage({
           </div>
 
           {deliverables.length > 0 ? (
-            <div className="bg-white rounded-lg border border-[#E5E7E2] shadow-xs overflow-hidden">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#F7F7F4]/70 text-[#747970] font-medium border-b border-[#E5E7E2]">
-                  <tr>
-                    <th className="py-2.5 px-4">Deliverable</th>
-                    <th className="py-2.5 px-4">Attachment</th>
-                    <th className="py-2.5 px-4">Submission Date</th>
-                    <th className="py-2.5 px-4">Status</th>
-                    <th className="py-2.5 px-4 text-right">Update Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E5E7E2]">
-                  {deliverables.map((d) => (
-                    <tr key={d._id} className="hover:bg-[#F7F7F4]/40 transition-colors">
-                      <td className="py-2.5 px-4">
-                        <div className="font-semibold text-[#20231F]">{d.title}</div>
-                        {d.description && (
-                          <p className="text-[11px] text-[#747970]">{d.description}</p>
-                        )}
-                      </td>
-                      <td className="py-2.5 px-4">
-                        {d.fileUrl ? (
-                          <a
-                            href={d.fileUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-[#426B50] hover:underline inline-flex items-center gap-1 font-medium"
-                          >
-                            <span>{d.fileName || "View Asset Link"}</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                        ) : (
-                          <span className="text-[#92978F]">—</span>
-                        )}
-                      </td>
-                      <td className="py-2.5 px-4 text-[#747970]">
-                        {formatDate(d.submissionDate)}
-                      </td>
-                      <td className="py-2.5 px-4">
-                        <StatusBadge status={d.status} />
-                      </td>
-                      <td className="py-2.5 px-4 text-right">
-                        <select
-                          value={d.status}
-                          onChange={(e) => handleDeliverableStatusChange(d._id, e.target.value)}
-                          className="px-2 py-1 text-xs bg-white border border-[#E5E7E2] rounded cursor-pointer"
-                        >
-                          <option value="Pending">Pending</option>
-                          <option value="Submitted">Submitted</option>
-                          <option value="Approved">Approved</option>
-                          <option value="Revision Required">Revision Required</option>
-                        </select>
-                      </td>
+            <div className="bg-white rounded-xl border border-[#E5E7E2] shadow-xs overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#F7F7F4]/70 text-[#747970] font-medium border-b border-[#E5E7E2]">
+                    <tr>
+                      <th className="py-2.5 px-4">Deliverable</th>
+                      <th className="py-2.5 px-4">Attachment</th>
+                      <th className="py-2.5 px-4">Submission Date</th>
+                      <th className="py-2.5 px-4">Status</th>
+                      <th className="py-2.5 px-4 text-right">Update Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-[#E5E7E2]">
+                    {deliverables.map((d) => (
+                      <tr key={d._id} className="hover:bg-[#F7F7F4]/40 transition-colors">
+                        <td className="py-2.5 px-4">
+                          <div className="font-semibold text-[#20231F]">{d.title}</div>
+                          {d.description && (
+                            <p className="text-[11px] text-[#747970]">{d.description}</p>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-4">
+                          {d.fileUrl ? (
+                            <a
+                              href={d.fileUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-[#426B50] hover:underline inline-flex items-center gap-1 font-medium"
+                            >
+                              <span>{d.fileName || "View Asset Link"}</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          ) : (
+                            <span className="text-[#92978F]">—</span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-4 text-[#747970]">
+                          {formatDate(d.submissionDate)}
+                        </td>
+                        <td className="py-2.5 px-4">
+                          <StatusBadge status={d.status} />
+                        </td>
+                        <td className="py-2.5 px-4 text-right">
+                          <select
+                            value={d.status}
+                            onChange={(e) => handleDeliverableStatusChange(d._id, e.target.value)}
+                            className="px-2 py-1 text-xs bg-white border border-[#E5E7E2] rounded cursor-pointer"
+                          >
+                            <option value="Pending">Pending</option>
+                            <option value="Submitted">Submitted</option>
+                            <option value="Approved">Approved</option>
+                            <option value="Revision Required">Revision Required</option>
+                          </select>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           ) : (
             <EmptyState
@@ -855,38 +890,40 @@ export default function ProjectDetailPage({
           </div>
 
           {payments.length > 0 ? (
-            <div className="bg-white rounded-lg border border-[#E5E7E2] shadow-xs overflow-hidden">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#F7F7F4]/70 text-[#747970] font-medium border-b border-[#E5E7E2]">
-                  <tr>
-                    <th className="py-2.5 px-4">Reference</th>
-                    <th className="py-2.5 px-4">Date</th>
-                    <th className="py-2.5 px-4">Method</th>
-                    <th className="py-2.5 px-4">Amount</th>
-                    <th className="py-2.5 px-4 text-right">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E5E7E2]">
-                  {payments.map((p) => (
-                    <tr key={p._id} className="hover:bg-[#F7F7F4]/40 transition-colors">
-                      <td className="py-2.5 px-4">
-                        <span className="font-semibold text-[#20231F]">
-                          {p.reference || "Direct Receipt"}
-                        </span>
-                        {p.notes && <p className="text-[11px] text-[#747970]">{p.notes}</p>}
-                      </td>
-                      <td className="py-2.5 px-4 text-[#747970]">{formatDate(p.paymentDate)}</td>
-                      <td className="py-2.5 px-4 text-[#747970]">{p.method}</td>
-                      <td className="py-2.5 px-4 font-semibold text-[#20231F]">
-                        {formatINR(p.amount)}
-                      </td>
-                      <td className="py-2.5 px-4 text-right">
-                        <StatusBadge status={p.status} />
-                      </td>
+            <div className="bg-white rounded-xl border border-[#E5E7E2] shadow-xs overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#F7F7F4]/70 text-[#747970] font-medium border-b border-[#E5E7E2]">
+                    <tr>
+                      <th className="py-2.5 px-4">Reference</th>
+                      <th className="py-2.5 px-4">Date</th>
+                      <th className="py-2.5 px-4">Method</th>
+                      <th className="py-2.5 px-4">Amount</th>
+                      <th className="py-2.5 px-4 text-right">Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-[#E5E7E2]">
+                    {payments.map((p) => (
+                      <tr key={p._id} className="hover:bg-[#F7F7F4]/40 transition-colors">
+                        <td className="py-2.5 px-4">
+                          <span className="font-semibold text-[#20231F]">
+                            {p.reference || "Direct Receipt"}
+                          </span>
+                          {p.notes && <p className="text-[11px] text-[#747970]">{p.notes}</p>}
+                        </td>
+                        <td className="py-2.5 px-4 text-[#747970]">{formatDate(p.paymentDate)}</td>
+                        <td className="py-2.5 px-4 text-[#747970]">{p.method}</td>
+                        <td className="py-2.5 px-4 font-semibold text-[#20231F] tabular-nums">
+                          {formatINR(p.amount)}
+                        </td>
+                        <td className="py-2.5 px-4 text-right">
+                          <StatusBadge status={p.status} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           ) : (
             <EmptyState
@@ -1124,7 +1161,7 @@ export default function ProjectDetailPage({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
               label="Asset Label / Filename"
-              placeholder="e.g. Workloom_Design_v2.fig"
+              placeholder="e.g. ReserveX_Design_v2.fig"
               value={deliverableForm.fileName}
               onChange={(e) => setDeliverableForm({ ...deliverableForm, fileName: e.target.value })}
             />

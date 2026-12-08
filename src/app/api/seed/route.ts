@@ -18,7 +18,7 @@ export async function GET(req: Request) {
 }
 
 // POST /api/seed — forcefully re-seeds sample mock data.
-export async function POST(req: Request) {
+export async function POST() {
   try {
     const res = await seedDatabase(true);
     return NextResponse.json(res);

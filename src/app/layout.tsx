@@ -20,6 +20,12 @@ export default function RootLayout({
         <main className="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
           {children}
         </main>
+        <footer className="border-t border-[#E5E7E2]/80 bg-white/60 mt-auto">
+          <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#747970]">
+            <span>ReserveX — Freelance Studio &amp; Client Operations</span>
+            <span>Projects · Clients · Deliverables · INR Financials</span>
+          </div>
+        </footer>
       </body>
     </html>
   );

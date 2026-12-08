@@ -20,12 +20,15 @@ import {
   Trash2,
   ExternalLink,
   X,
+  AlertCircle,
 } from "lucide-react";
 
 export default function ProjectsPage() {
   const [projects, setProjects] = useState<IProjectData[]>([]);
   const [clients, setClients] = useState<IClientData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   // Filters & Controls
   const [searchQuery, setSearchQuery] = useState("");
@@ -51,6 +54,7 @@ export default function ProjectsPage() {
   const fetchData = async () => {
     try {
       setLoading(true);
+      setError(null);
       const [pRes, cRes] = await Promise.all([
         fetch("/api/projects"),
         fetch("/api/clients"),
@@ -59,7 +63,11 @@ export default function ProjectsPage() {
       if (pRes.ok) {
         const pJson = await pRes.json();
         setProjects(pJson);
+      } else {
+        const err = await pRes.json().catch(() => ({}));
+        setError(err.error || "Failed to load projects.");
       }
+
       if (cRes.ok) {
         const cJson = await cRes.json();
         setClients(cJson);
@@ -69,6 +77,7 @@ export default function ProjectsPage() {
       }
     } catch (err) {
       console.error(err);
+      setError("Network error while loading projects.");
     } finally {
       setLoading(false);
     }
@@ -80,7 +89,11 @@ export default function ProjectsPage() {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.title || !formData.clientId || !formData.budget) return;
+    setFormError(null);
+    if (!formData.title.trim() || !formData.clientId || !formData.budget) {
+      setFormError("Project title, client, and budget are required.");
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch("/api/projects", {
@@ -100,9 +113,13 @@ export default function ProjectsPage() {
           description: "",
         });
         fetchData();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        setFormError(err.error || "Failed to create project.");
       }
-    } catch (error) {
-      console.error(error);
+    } catch (err) {
+      console.error(err);
+      setFormError("Network error creating project.");
     } finally {
       setSubmitting(false);
     }
@@ -166,7 +183,10 @@ export default function ProjectsPage() {
             variant="primary"
             size="md"
             icon={<Plus className="w-3.5 h-3.5" />}
-            onClick={() => setIsModalOpen(true)}
+            onClick={() => {
+              setFormError(null);
+              setIsModalOpen(true);
+            }}
           >
             New project
           </Button>
@@ -174,7 +194,7 @@ export default function ProjectsPage() {
       />
 
       {/* Control Toolbar */}
-      <div className="bg-white p-3 rounded-lg border border-[#E5E7E2] shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
+      <div className="bg-white p-3 rounded-xl border border-[#E5E7E2] shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
         {/* Search */}
         <div className="relative w-full md:w-72">
           <Search className="w-4 h-4 text-[#92978F] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -281,8 +301,14 @@ export default function ProjectsPage() {
       {loading ? (
         <div className="space-y-2">
           {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-16 bg-white border border-[#E5E7E2] rounded-md animate-pulse" />
+            <div key={i} className="h-16 bg-white border border-[#E5E7E2] rounded-xl animate-pulse" />
           ))}
+        </div>
+      ) : error ? (
+        <div className="p-8 text-center bg-white rounded-xl border border-[#E5E7E2] space-y-3">
+          <AlertCircle className="w-7 h-7 text-[#B94B45] mx-auto" />
+          <p className="text-xs text-[#747970]">{error}</p>
+          <Button size="sm" onClick={fetchData}>Retry</Button>
         </div>
       ) : filteredProjects.length === 0 ? (
         <EmptyState
@@ -483,6 +509,24 @@ export default function ProjectsPage() {
         description="Initialize a new client engagement with budget, dates, and scope."
       >
         <form onSubmit={handleCreate} className="space-y-4">
+          {formError && (
+            <div className="p-2.5 rounded-lg bg-[#B94B45]/10 border border-[#B94B45]/25 text-xs text-[#B94B45]">
+              {formError}
+            </div>
+          )}
+
+          {clients.length === 0 ? (
+            <div className="p-4 rounded-lg bg-[#F7F7F4] border border-[#E5E7E2] text-xs text-[#747970] space-y-2">
+              <p>Add a client first before initializing a new project.</p>
+              <Link
+                href="/clients"
+                className="inline-flex items-center gap-1 font-semibold text-[#426B50] hover:underline"
+              >
+                Go to Clients →
+              </Link>
+            </div>
+          ) : (
+            <>
           <Input
             label="Project Title"
             placeholder="e.g. Website Re-architecture"
@@ -569,6 +613,8 @@ export default function ProjectsPage() {
               Create project
             </Button>
           </div>
+            </>
+          )}
         </form>
       </Dialog>
     </div>

@@ -18,7 +18,9 @@ import {
 } from "recharts";
 import {
   Users,
+  AlertCircle,
 } from "lucide-react";
+import { Button } from "../../components/shared/Button";
 
 interface ReportsData {
   summary: {
@@ -44,6 +46,7 @@ export default function ReportsPage() {
   const [data, setData] = useState<ReportsData | null>(null);
   const [clients, setClients] = useState<IClientData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   // Filters
   const [clientFilter, setClientFilter] = useState("All");
@@ -52,6 +55,7 @@ export default function ReportsPage() {
   const fetchData = async () => {
     try {
       setLoading(true);
+      setError(null);
       const url = new URL("/api/reports", window.location.origin);
       if (clientFilter !== "All") url.searchParams.set("clientId", clientFilter);
       if (statusFilter !== "All") url.searchParams.set("status", statusFilter);
@@ -64,6 +68,9 @@ export default function ReportsPage() {
       if (rRes.ok) {
         const json = await rRes.json();
         setData(json);
+      } else {
+        const err = await rRes.json().catch(() => ({}));
+        setError(err.error || "Failed to generate analytics report.");
       }
       if (cRes.ok) {
         const cJson = await cRes.json();
@@ -71,6 +78,7 @@ export default function ReportsPage() {
       }
     } catch (err) {
       console.error(err);
+      setError("Network error while loading reports.");
     } finally {
       setLoading(false);
     }
@@ -80,21 +88,35 @@ export default function ReportsPage() {
     fetchData();
   }, [clientFilter, statusFilter]);
 
-  if (loading || !data) {
+  if (loading) {
     return (
       <div className="space-y-6">
         <div className="h-6 w-32 bg-[#E5E7E2]/60 rounded-md animate-pulse" />
         <div className="h-10 w-96 bg-[#E5E7E2]/60 rounded-md animate-pulse" />
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-20 bg-white border border-[#E5E7E2] rounded-lg animate-pulse" />
+            <div key={i} className="h-20 bg-white border border-[#E5E7E2] rounded-xl animate-pulse" />
           ))}
         </div>
       </div>
     );
   }
 
+  if (error || !data) {
+    return (
+      <div className="p-8 text-center bg-white rounded-xl border border-[#E5E7E2] shadow-xs space-y-3">
+        <AlertCircle className="w-8 h-8 text-[#B94B45] mx-auto" />
+        <h3 className="text-sm font-semibold text-[#20231F]">Unable to load reports</h3>
+        <p className="text-xs text-[#747970]">{error || "No report data available."}</p>
+        <Button size="sm" onClick={fetchData}>Retry</Button>
+      </div>
+    );
+  }
+
   const { summary, monthlyRevenue, clientEarnings, statusDistribution } = data;
+  const totalStatusCount = statusDistribution.reduce((sum, item) => sum + item.value, 0);
+  const totalEarnedSum = clientEarnings.reduce((acc: number, c: any) => acc + (c.earned || 0), 0);
+  const totalSharePercent = summary.totalRevenue > 0 ? Math.min(100, Math.round((totalEarnedSum / summary.totalRevenue) * 100)) : 0;
 
   return (
     <div className="space-y-6">
@@ -236,37 +258,45 @@ export default function ReportsPage() {
           </div>
 
           <div className="h-44 w-full flex items-center justify-center">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={statusDistribution}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={45}
-                  outerRadius={65}
-                  paddingAngle={3}
-                >
-                  {statusDistribution.map((entry: any, index: number) => (
-                    <Cell
-                      key={`cell-${index}`}
-                      fill={STATUS_COLORS[entry.name] || "#92978F"}
-                    />
-                  ))}
-                </Pie>
-                <Tooltip
-                  formatter={(val: any, name: any) => [`${val} projects`, name]}
-                  contentStyle={{
-                    backgroundColor: "#FFFFFF",
-                    borderColor: "#E5E7E2",
-                    borderRadius: "6px",
-                    fontSize: "12px",
-                    boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
-                  }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
+            {totalStatusCount === 0 ? (
+              <div className="text-center text-xs text-[#747970] px-4">
+                No projects match the current filter to display distribution.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={statusDistribution.filter((s) => s.value > 0)}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={45}
+                    outerRadius={65}
+                    paddingAngle={3}
+                  >
+                    {statusDistribution
+                      .filter((s) => s.value > 0)
+                      .map((entry: any, index: number) => (
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={STATUS_COLORS[entry.name] || "#92978F"}
+                        />
+                      ))}
+                  </Pie>
+                  <Tooltip
+                    formatter={(val: any, name: any) => [`${val} projects`, name]}
+                    contentStyle={{
+                      backgroundColor: "#FFFFFF",
+                      borderColor: "#E5E7E2",
+                      borderRadius: "6px",
+                      fontSize: "12px",
+                      boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+                    }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-[#E5E7E2]">
@@ -328,13 +358,15 @@ export default function ReportsPage() {
                 <td className="py-2.5 px-4 font-semibold text-[#20231F]">
                   Total ({clientEarnings.length} clients)
                 </td>
-                <td className="py-2.5 px-4 font-bold text-[#3F7954]">
-                  {formatINR(clientEarnings.reduce((acc: number, c: any) => acc + (c.earned || 0), 0))}
+                <td className="py-2.5 px-4 font-bold text-[#3F7954] tabular-nums">
+                  {formatINR(totalEarnedSum)}
                 </td>
-                <td className="py-2.5 px-4 font-bold text-[#B78035]">
+                <td className="py-2.5 px-4 font-bold text-[#B78035] tabular-nums">
                   {formatINR(clientEarnings.reduce((acc: number, c: any) => acc + (c.outstanding || 0), 0))}
                 </td>
-                <td className="py-2.5 px-4 text-right font-bold text-[#20231F]">100%</td>
+                <td className="py-2.5 px-4 text-right font-bold text-[#20231F] tabular-nums">
+                  {totalSharePercent}%
+                </td>
               </tr>
             </tfoot>
           </table>

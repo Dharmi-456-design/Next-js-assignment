@@ -78,10 +78,18 @@ export async function POST(req: Request) {
       );
     }
 
+    const numericAmount = Number(body.amount);
+    if (isNaN(numericAmount) || numericAmount <= 0) {
+      return NextResponse.json(
+        { error: "Payment amount must be a positive number" },
+        { status: 400 }
+      );
+    }
+
     const payment = await Payment.create({
       projectId: body.projectId,
       clientId: body.clientId,
-      amount: Number(body.amount),
+      amount: numericAmount,
       paymentDate: body.paymentDate ? new Date(body.paymentDate) : new Date(),
       method: body.method,
       status: body.status || "Pending",

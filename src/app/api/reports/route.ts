@@ -14,12 +14,23 @@ export async function GET(req: Request) {
     if (clientId) projectQuery.clientId = clientId;
     if (status && status !== "All") projectQuery.status = status;
 
-    const [projects, payments, clients, tasks] = await Promise.all([
+    const [projects, allPayments, clients, allTasks] = await Promise.all([
       Project.find(projectQuery).populate("clientId", "name company").lean(),
       Payment.find().populate("clientId", "name company").populate("projectId", "title").lean(),
       Client.find().lean(),
       Task.find().lean(),
     ]);
+
+    const filteredProjectIds = new Set(projects.map((p: any) => String(p._id)));
+    const isFiltered = Boolean(clientId || (status && status !== "All"));
+    const payments = isFiltered
+      ? allPayments.filter((pay: any) =>
+          filteredProjectIds.has(String(pay.projectId?._id || pay.projectId))
+        )
+      : allPayments;
+    const tasks = isFiltered
+      ? allTasks.filter((t: any) => filteredProjectIds.has(String(t.projectId)))
+      : allTasks;
 
     // Client-wise earnings
     const clientEarningsMap: Record<string, { name: string; earned: number; outstanding: number }> = {};

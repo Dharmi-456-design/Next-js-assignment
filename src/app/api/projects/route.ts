@@ -64,9 +64,17 @@ export async function POST(req: Request) {
     await connectToDatabase();
     const body = await req.json();
 
-    if (!body.title || !body.clientId || body.budget === undefined) {
+    if (!body.title || !body.clientId || body.budget === undefined || body.budget === "") {
       return NextResponse.json(
         { error: "Title, client, and budget are required" },
+        { status: 400 }
+      );
+    }
+
+    const numericBudget = Number(body.budget);
+    if (isNaN(numericBudget) || numericBudget < 0) {
+      return NextResponse.json(
+        { error: "Budget must be a valid non-negative number" },
         { status: 400 }
       );
     }
@@ -75,7 +83,7 @@ export async function POST(req: Request) {
       title: body.title.trim(),
       description: body.description?.trim(),
       clientId: body.clientId,
-      budget: Number(body.budget),
+      budget: numericBudget,
       startDate: body.startDate ? new Date(body.startDate) : undefined,
       deadline: body.deadline ? new Date(body.deadline) : undefined,
       status: body.status || "Planning",

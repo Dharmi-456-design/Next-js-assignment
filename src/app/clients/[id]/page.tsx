@@ -14,6 +14,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Trash2,
+  AlertCircle,
 } from "lucide-react";
 
 interface ClientDetailData {
@@ -36,18 +37,24 @@ export default function ClientDetailPage({
 
   const [data, setData] = useState<ClientDetailData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchClient = async () => {
       try {
         setLoading(true);
+        setError(null);
         const res = await fetch(`/api/clients/${id}`);
         if (res.ok) {
           const json = await res.json();
           setData(json);
+        } else {
+          const err = await res.json().catch(() => ({}));
+          setError(err.error || "Client record could not be found.");
         }
       } catch (err) {
         console.error(err);
+        setError("Network error loading client profile.");
       } finally {
         setLoading(false);
       }
@@ -68,16 +75,33 @@ export default function ClientDetailPage({
     }
   };
 
-  if (loading || !data) {
+  if (loading) {
     return (
       <div className="space-y-6">
         <div className="h-6 w-32 bg-[#E5E7E2]/60 rounded-md animate-pulse" />
         <div className="h-10 w-96 bg-[#E5E7E2]/60 rounded-md animate-pulse" />
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-20 bg-white border border-[#E5E7E2] rounded-lg animate-pulse" />
+            <div key={i} className="h-20 bg-white border border-[#E5E7E2] rounded-xl animate-pulse" />
           ))}
         </div>
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="p-8 text-center bg-white rounded-xl border border-[#E5E7E2] shadow-xs space-y-3">
+        <AlertCircle className="w-8 h-8 text-[#B94B45] mx-auto" />
+        <h3 className="text-sm font-semibold text-[#20231F]">Client not found</h3>
+        <p className="text-xs text-[#747970]">{error || "Unable to load client profile."}</p>
+        <Link
+          href="/clients"
+          className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#426B50] text-white text-xs font-medium hover:bg-[#34573F]"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Back to Clients</span>
+        </Link>
       </div>
     );
   }
@@ -268,34 +292,36 @@ export default function ClientDetailPage({
             </div>
 
             {payments.length > 0 ? (
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#F7F7F4]/60 text-[#747970] font-medium border-b border-[#E5E7E2]">
-                  <tr>
-                    <th className="py-2.5 px-4">Date</th>
-                    <th className="py-2.5 px-4">Method</th>
-                    <th className="py-2.5 px-4">Reference</th>
-                    <th className="py-2.5 px-4">Amount</th>
-                    <th className="py-2.5 px-4 text-right">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E5E7E2]">
-                  {payments.map((p) => (
-                    <tr key={p._id} className="hover:bg-[#F7F7F4]/40 transition-colors">
-                      <td className="py-2.5 px-4 text-[#747970]">{formatDate(p.paymentDate)}</td>
-                      <td className="py-2.5 px-4 text-[#747970]">{p.method}</td>
-                      <td className="py-2.5 px-4 font-mono text-[11px] text-[#747970]">
-                        {p.reference || "—"}
-                      </td>
-                      <td className="py-2.5 px-4 font-semibold text-[#20231F]">
-                        {formatINR(p.amount)}
-                      </td>
-                      <td className="py-2.5 px-4 text-right">
-                        <StatusBadge status={p.status} />
-                      </td>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#F7F7F4]/60 text-[#747970] font-medium border-b border-[#E5E7E2]">
+                    <tr>
+                      <th className="py-2.5 px-4">Date</th>
+                      <th className="py-2.5 px-4">Method</th>
+                      <th className="py-2.5 px-4">Reference</th>
+                      <th className="py-2.5 px-4">Amount</th>
+                      <th className="py-2.5 px-4 text-right">Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-[#E5E7E2]">
+                    {payments.map((p) => (
+                      <tr key={p._id} className="hover:bg-[#F7F7F4]/40 transition-colors">
+                        <td className="py-2.5 px-4 text-[#747970]">{formatDate(p.paymentDate)}</td>
+                        <td className="py-2.5 px-4 text-[#747970]">{p.method}</td>
+                        <td className="py-2.5 px-4 font-mono text-[11px] text-[#747970]">
+                          {p.reference || "—"}
+                        </td>
+                        <td className="py-2.5 px-4 font-semibold text-[#20231F] tabular-nums">
+                          {formatINR(p.amount)}
+                        </td>
+                        <td className="py-2.5 px-4 text-right">
+                          <StatusBadge status={p.status} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ) : (
               <div className="p-8 text-center text-xs text-[#747970]">
                 No payment transactions recorded for this client.

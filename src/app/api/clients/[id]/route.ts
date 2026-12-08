@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import connectToDatabase from "@/lib/db";
+import connectToDatabase, { isValidObjectId } from "@/lib/db";
 import { Client, Project, Payment } from "@/models";
 
 // GET /api/clients/[id] — returns a single client with projects, payments, and financials.
@@ -8,8 +8,12 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await connectToDatabase();
     const { id } = await params;
+    if (!isValidObjectId(id)) {
+      return NextResponse.json({ error: "Invalid client ID" }, { status: 400 });
+    }
+
+    await connectToDatabase();
     const client = await Client.findById(id).lean();
 
     if (!client) {
@@ -50,8 +54,12 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await connectToDatabase();
     const { id } = await params;
+    if (!isValidObjectId(id)) {
+      return NextResponse.json({ error: "Invalid client ID" }, { status: 400 });
+    }
+
+    await connectToDatabase();
     const body = await req.json();
 
     if (!body.name || !body.email) {
@@ -94,8 +102,12 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await connectToDatabase();
     const { id } = await params;
+    if (!isValidObjectId(id)) {
+      return NextResponse.json({ error: "Invalid client ID" }, { status: 400 });
+    }
+
+    await connectToDatabase();
     const client = await Client.findByIdAndDelete(id);
 
     if (!client) {

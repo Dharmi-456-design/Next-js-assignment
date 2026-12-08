@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import connectToDatabase from "@/lib/db";
+import connectToDatabase, { isValidObjectId } from "@/lib/db";
 import { Milestone, Activity } from "@/models";
 
 // PUT /api/milestones/[id] — updates milestone status and marks completion.
@@ -8,8 +8,12 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await connectToDatabase();
     const { id } = await params;
+    if (!isValidObjectId(id)) {
+      return NextResponse.json({ error: "Invalid milestone ID" }, { status: 400 });
+    }
+
+    await connectToDatabase();
     const body = await req.json();
 
     const existing = await Milestone.findById(id);
@@ -52,8 +56,12 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await connectToDatabase();
     const { id } = await params;
+    if (!isValidObjectId(id)) {
+      return NextResponse.json({ error: "Invalid milestone ID" }, { status: 400 });
+    }
+
+    await connectToDatabase();
     const item = await Milestone.findByIdAndDelete(id);
 
     if (!item) {

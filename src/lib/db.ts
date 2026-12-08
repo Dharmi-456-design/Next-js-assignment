@@ -7,6 +7,7 @@ import "@/models/Deliverable";
 import "@/models/Payment";
 import "@/models/Activity";
 import "@/models/Comment";
+import "@/models/User";
 
 // MongoDB connection URI — configure MONGODB_URI in your .env.local file.
 // Falls back to a local MongoDB instance for development.
@@ -50,6 +51,13 @@ export async function connectToDatabase(): Promise<typeof mongoose> {
   }
 
   return cached!.conn;
+}
+
+/**
+ * Checks whether a string is a valid MongoDB ObjectId.
+ */
+export function isValidObjectId(id: string): boolean {
+  return mongoose.Types.ObjectId.isValid(id);
 }
 
 export default connectToDatabase;

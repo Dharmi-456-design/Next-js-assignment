@@ -18,15 +18,18 @@ import {
   Phone,
   Edit,
   X,
+  AlertCircle,
 } from "lucide-react";
 
 export default function ClientsPage() {
   const [clients, setClients] = useState<IClientData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<IClientData | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -40,13 +43,18 @@ export default function ClientsPage() {
   const fetchClients = async () => {
     try {
       setLoading(true);
+      setError(null);
       const res = await fetch("/api/clients");
       if (res.ok) {
         const json = await res.json();
         setClients(json);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        setError(err.error || "Failed to load clients.");
       }
     } catch (err) {
       console.error(err);
+      setError("Network error while loading clients.");
     } finally {
       setLoading(false);
     }
@@ -58,6 +66,7 @@ export default function ClientsPage() {
 
   const handleOpenCreate = () => {
     setEditingClient(null);
+    setFormError(null);
     setFormData({
       name: "",
       company: "",
@@ -71,6 +80,7 @@ export default function ClientsPage() {
 
   const handleOpenEdit = (client: IClientData) => {
     setEditingClient(client);
+    setFormError(null);
     setFormData({
       name: client.name || "",
       company: client.company || "",
@@ -84,7 +94,11 @@ export default function ClientsPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name || !formData.email) return;
+    setFormError(null);
+    if (!formData.name.trim() || !formData.email.trim()) {
+      setFormError("Contact name and email address are required.");
+      return;
+    }
     setSubmitting(true);
     try {
       const url = editingClient ? `/api/clients/${editingClient._id}` : "/api/clients";
@@ -106,9 +120,13 @@ export default function ClientsPage() {
           notes: "",
         });
         fetchClients();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        setFormError(err.error || "Failed to save client details.");
       }
     } catch (e) {
       console.error(e);
+      setFormError("Network error while saving client.");
     } finally {
       setSubmitting(false);
     }
@@ -155,8 +173,36 @@ export default function ClientsPage() {
         }
       />
 
+      {/* Summary KPIs */}
+      {!loading && !error && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="p-4 rounded-xl bg-white border border-[#E5E7E2] shadow-[0_1px_2px_rgba(32,35,31,0.04)]">
+            <span className="text-[11px] font-medium text-[#747970] block">TOTAL CLIENTS</span>
+            <div className="text-xl font-bold text-[#20231F] mt-0.5 tabular-nums">{clients.length}</div>
+          </div>
+          <div className="p-4 rounded-xl bg-white border border-[#E5E7E2] shadow-[0_1px_2px_rgba(32,35,31,0.04)]">
+            <span className="text-[11px] font-medium text-[#747970] block">CONTRACT VALUE</span>
+            <div className="text-xl font-bold text-[#20231F] mt-0.5 tabular-nums">
+              {formatINR(clients.reduce((sum, c) => sum + (c.totalProjectValue || 0), 0))}
+            </div>
+          </div>
+          <div className="p-4 rounded-xl bg-white border border-[#E5E7E2] shadow-[0_1px_2px_rgba(32,35,31,0.04)]">
+            <span className="text-[11px] font-medium text-[#747970] block">TOTAL COLLECTED</span>
+            <div className="text-xl font-bold text-[#3F7954] mt-0.5 tabular-nums">
+              {formatINR(clients.reduce((sum, c) => sum + (c.amountReceived || 0), 0))}
+            </div>
+          </div>
+          <div className="p-4 rounded-xl bg-white border border-[#E5E7E2] shadow-[0_1px_2px_rgba(32,35,31,0.04)]">
+            <span className="text-[11px] font-medium text-[#747970] block">OUTSTANDING</span>
+            <div className="text-xl font-bold text-[#B78035] mt-0.5 tabular-nums">
+              {formatINR(clients.reduce((sum, c) => sum + (c.outstandingBalance || 0), 0))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Toolbar */}
-      <div className="bg-white p-3 rounded-lg border border-[#E5E7E2] shadow-xs flex items-center justify-between gap-4">
+      <div className="bg-white p-3 rounded-xl border border-[#E5E7E2] shadow-xs flex items-center justify-between gap-4">
         <div className="relative w-full max-w-sm">
           <Search className="w-4 h-4 text-[#92978F] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -164,7 +210,7 @@ export default function ClientsPage() {
             placeholder="Search clients by name, company, or email..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-8 py-1.5 text-xs bg-[#F7F7F4]/60 border border-[#E5E7E2] rounded-md text-[#20231F] placeholder:text-[#92978F] focus:outline-none focus:ring-1 focus:ring-[#426B50] focus:border-[#426B50]"
+            className="w-full pl-9 pr-8 py-1.5 text-xs bg-[#F7F7F4]/60 border border-[#E5E7E2] rounded-lg text-[#20231F] placeholder:text-[#92978F] focus:outline-none focus:ring-1 focus:ring-[#426B50] focus:border-[#426B50]"
           />
           {searchQuery && (
             <button
@@ -186,25 +232,42 @@ export default function ClientsPage() {
       {loading ? (
         <div className="space-y-2">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-16 bg-white border border-[#E5E7E2] rounded-md animate-pulse" />
+            <div key={i} className="h-16 bg-white border border-[#E5E7E2] rounded-xl animate-pulse" />
           ))}
+        </div>
+      ) : error ? (
+        <div className="p-8 text-center bg-white rounded-xl border border-[#E5E7E2] space-y-3">
+          <AlertCircle className="w-7 h-7 text-[#B94B45] mx-auto" />
+          <p className="text-xs text-[#747970]">{error}</p>
+          <Button size="sm" onClick={fetchClients}>Retry</Button>
         </div>
       ) : filteredClients.length === 0 ? (
         <EmptyState
           title="No clients found"
-          description="Add your first client to start creating associated projects and invoices."
+          description={
+            searchQuery
+              ? "No clients match your search query."
+              : "Add your first client to start creating associated projects and invoices."
+          }
           action={
-            <Button
-              size="sm"
-              onClick={handleOpenCreate}
-              icon={<Plus className="w-3.5 h-3.5" />}
-            >
-              Add client
-            </Button>
+            <div className="flex items-center gap-2">
+              {searchQuery && (
+                <Button variant="outline" size="sm" onClick={() => setSearchQuery("")}>
+                  Clear search
+                </Button>
+              )}
+              <Button
+                size="sm"
+                onClick={handleOpenCreate}
+                icon={<Plus className="w-3.5 h-3.5" />}
+              >
+                Add client
+              </Button>
+            </div>
           }
         />
       ) : (
-        <div className="bg-white rounded-lg border border-[#E5E7E2] shadow-xs overflow-hidden">
+        <div className="bg-white rounded-xl border border-[#E5E7E2] shadow-[0_1px_2px_rgba(32,35,31,0.04)] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-[#F7F7F4]/70 text-[#747970] font-medium border-b border-[#E5E7E2]">
@@ -319,6 +382,11 @@ export default function ClientsPage() {
         }
       >
         <form onSubmit={handleSave} className="space-y-4">
+          {formError && (
+            <div className="p-2.5 rounded-lg bg-[#B94B45]/10 border border-[#B94B45]/25 text-xs text-[#B94B45]">
+              {formError}
+            </div>
+          )}
           <Input
             label="Client Contact Name"
             placeholder="e.g. Alice Johnson"

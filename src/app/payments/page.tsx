@@ -32,6 +32,8 @@ export default function PaymentsPage() {
   const [clients, setClients] = useState<IClientData[]>([]);
   const [projects, setProjects] = useState<IProjectData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -56,6 +58,7 @@ export default function PaymentsPage() {
   const fetchData = async () => {
     try {
       setLoading(true);
+      setError(null);
       const [payRes, cRes, pRes] = await Promise.all([
         fetch("/api/payments"),
         fetch("/api/clients"),
@@ -66,6 +69,9 @@ export default function PaymentsPage() {
         const json = await payRes.json();
         setPayments(json.payments || []);
         if (json.summary) setSummary(json.summary);
+      } else {
+        const err = await payRes.json().catch(() => ({}));
+        setError(err.error || "Failed to load payments.");
       }
       if (cRes.ok) {
         const cJson = await cRes.json();
@@ -83,6 +89,7 @@ export default function PaymentsPage() {
       }
     } catch (err) {
       console.error(err);
+      setError("Network error while loading payments.");
     } finally {
       setLoading(false);
     }
@@ -94,7 +101,11 @@ export default function PaymentsPage() {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.projectId || !formData.clientId || !formData.amount) return;
+    setFormError(null);
+    if (!formData.projectId || !formData.clientId || !formData.amount || Number(formData.amount) <= 0) {
+      setFormError("Please select a client, project, and enter a positive amount.");
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch("/api/payments", {
@@ -115,9 +126,13 @@ export default function PaymentsPage() {
           notes: "",
         });
         fetchData();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        setFormError(err.error || "Failed to record payment.");
       }
     } catch (e) {
       console.error(e);
+      setFormError("Network error while recording payment.");
     } finally {
       setSubmitting(false);
     }
@@ -152,7 +167,10 @@ export default function PaymentsPage() {
             variant="primary"
             size="md"
             icon={<Plus className="w-3.5 h-3.5" />}
-            onClick={() => setIsModalOpen(true)}
+            onClick={() => {
+              setFormError(null);
+              setIsModalOpen(true);
+            }}
           >
             Record payment
           </Button>
@@ -161,53 +179,53 @@ export default function PaymentsPage() {
 
       {/* 4 Financial KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="p-4 rounded-lg bg-white border border-[#E5E7E2] shadow-xs">
+        <div className="p-4 rounded-xl bg-white border border-[#E5E7E2] shadow-[0_1px_2px_rgba(32,35,31,0.04)]">
           <div className="flex items-center justify-between mb-1">
             <span className="text-xs font-medium text-[#747970]">Revenue Received</span>
             <span className="w-6 h-6 rounded-md bg-[#3F7954]/10 flex items-center justify-center text-[#3F7954]">
               <TrendingUp className="w-3.5 h-3.5" />
             </span>
           </div>
-          <div className="text-xl sm:text-2xl font-semibold text-[#20231F]">
+          <div className="text-xl sm:text-2xl font-bold text-[#20231F] tabular-nums">
             {formatINR(summary.receivedRevenue)}
           </div>
-          <p className="text-[11px] text-[#3F7954] mt-0.5 font-medium">Cleared & verified in bank</p>
+          <p className="text-[11px] text-[#3F7954] mt-0.5 font-medium">Cleared &amp; verified in bank</p>
         </div>
 
-        <div className="p-4 rounded-lg bg-white border border-[#E5E7E2] shadow-xs">
+        <div className="p-4 rounded-xl bg-white border border-[#E5E7E2] shadow-[0_1px_2px_rgba(32,35,31,0.04)]">
           <div className="flex items-center justify-between mb-1">
             <span className="text-xs font-medium text-[#747970]">Pending Invoices</span>
             <span className="w-6 h-6 rounded-md bg-[#B78035]/10 flex items-center justify-center text-[#B78035]">
               <AlertCircle className="w-3.5 h-3.5" />
             </span>
           </div>
-          <div className="text-xl sm:text-2xl font-semibold text-[#20231F]">
+          <div className="text-xl sm:text-2xl font-bold text-[#20231F] tabular-nums">
             {formatINR(summary.pendingRevenue)}
           </div>
           <p className="text-[11px] text-[#B78035] mt-0.5">Awaiting bank settlement</p>
         </div>
 
-        <div className="p-4 rounded-lg bg-white border border-[#E5E7E2] shadow-xs">
+        <div className="p-4 rounded-xl bg-white border border-[#E5E7E2] shadow-[0_1px_2px_rgba(32,35,31,0.04)]">
           <div className="flex items-center justify-between mb-1">
             <span className="text-xs font-medium text-[#747970]">Failed / Disputed</span>
             <span className="w-6 h-6 rounded-md bg-[#B94B45]/10 flex items-center justify-center text-[#B94B45]">
               <XCircle className="w-3.5 h-3.5" />
             </span>
           </div>
-          <div className="text-xl sm:text-2xl font-semibold text-[#20231F]">
+          <div className="text-xl sm:text-2xl font-bold text-[#20231F] tabular-nums">
             {formatINR(summary.failedRevenue)}
           </div>
           <p className="text-[11px] text-[#B94B45] mt-0.5">Declined or requires re-issuance</p>
         </div>
 
-        <div className="p-4 rounded-lg bg-white border border-[#E5E7E2] shadow-xs">
+        <div className="p-4 rounded-xl bg-white border border-[#E5E7E2] shadow-[0_1px_2px_rgba(32,35,31,0.04)]">
           <div className="flex items-center justify-between mb-1">
             <span className="text-xs font-medium text-[#747970]">Outstanding Contract Balance</span>
             <span className="w-6 h-6 rounded-md bg-[#426B50]/10 flex items-center justify-center text-[#426B50]">
               <FileText className="w-3.5 h-3.5" />
             </span>
           </div>
-          <div className="text-xl sm:text-2xl font-semibold text-[#20231F]">
+          <div className="text-xl sm:text-2xl font-bold text-[#20231F] tabular-nums">
             {formatINR(summary.outstandingBalance)}
           </div>
           <p className="text-[11px] text-[#747970] mt-0.5">Remaining across active projects</p>
@@ -279,8 +297,14 @@ export default function PaymentsPage() {
       {loading ? (
         <div className="space-y-2">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-16 bg-white border border-[#E5E7E2] rounded-md animate-pulse" />
+            <div key={i} className="h-16 bg-white border border-[#E5E7E2] rounded-xl animate-pulse" />
           ))}
+        </div>
+      ) : error ? (
+        <div className="p-8 text-center bg-white rounded-xl border border-[#E5E7E2] space-y-3">
+          <AlertCircle className="w-7 h-7 text-[#B94B45] mx-auto" />
+          <p className="text-xs text-[#747970]">{error}</p>
+          <Button size="sm" onClick={fetchData}>Retry</Button>
         </div>
       ) : filteredPayments.length === 0 ? (
         <EmptyState
@@ -392,6 +416,11 @@ export default function PaymentsPage() {
         description="Add a transaction receipt to update client and project balances."
       >
         <form onSubmit={handleCreate} className="space-y-4">
+          {formError && (
+            <div className="p-2.5 rounded-lg bg-[#B94B45]/10 border border-[#B94B45]/25 text-xs text-[#B94B45]">
+              {formError}
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Select
               label="Client"
@@ -410,7 +439,18 @@ export default function PaymentsPage() {
               label="Project"
               required
               value={formData.projectId}
-              onChange={(e) => setFormData({ ...formData, projectId: e.target.value })}
+              onChange={(e) => {
+                const selectedProj = projects.find((p) => p._id === e.target.value);
+                const linkedClientId =
+                  typeof selectedProj?.clientId === "object"
+                    ? selectedProj.clientId?._id
+                    : selectedProj?.clientId;
+                setFormData({
+                  ...formData,
+                  projectId: e.target.value,
+                  clientId: linkedClientId || formData.clientId,
+                });
+              }}
             >
               {projects.map((p) => (
                 <option key={p._id} value={p._id}>
