@@ -18,7 +18,7 @@ export function MetricCard({
   iconBgClass = "bg-[#426B50]/10",
 }: MetricCardProps) {
   return (
-    <div className="p-4 sm:p-5 rounded-xl bg-white border border-[#E5E7E2] shadow-[0_1px_2px_rgba(32,35,31,0.04)] hover:border-[#426B50]/35 hover:shadow-sm transition-all">
+    <div className="p-4 sm:p-5 rounded-xl bg-white border border-[#E5E7E2] shadow-[0_1px_2px_rgba(32,35,31,0.04)] hover:border-[#426B50]/35 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs font-medium text-[#747970]">{label}</span>
         <span

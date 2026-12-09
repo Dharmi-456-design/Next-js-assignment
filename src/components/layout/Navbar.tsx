@@ -315,7 +315,7 @@ export function Navbar() {
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl border border-[#E5E7E2] shadow-xl z-50 overflow-hidden">
+                <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl border border-[#E5E7E2] shadow-xl z-50 overflow-hidden animate-scale-in">
                   <div className="px-4 py-3 border-b border-[#E5E7E2] bg-[#F7F7F4]/70 flex items-center justify-between">
                     <span className="text-xs font-semibold text-[#20231F]">
                       Workspace Alerts

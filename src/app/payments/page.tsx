@@ -19,6 +19,7 @@ import {
   XCircle,
   FileText,
   X,
+  Trash2,
 } from "lucide-react";
 
 export default function PaymentsPage() {
@@ -135,6 +136,37 @@ export default function PaymentsPage() {
       setFormError("Network error while recording payment.");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleStatusChange = async (id: string, newStatus: string) => {
+    try {
+      setPayments((prev) =>
+        prev.map((p) => (p._id === id ? { ...p, status: newStatus } : p))
+      );
+      const res = await fetch(`/api/payments/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      if (res.ok) {
+        fetchData();
+      }
+    } catch (err) {
+      console.error(err);
+      fetchData();
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this payment record?")) return;
+    try {
+      const res = await fetch(`/api/payments/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        fetchData();
+      }
+    } catch (err) {
+      console.error(err);
     }
   };
 
@@ -335,7 +367,7 @@ export default function PaymentsPage() {
           }
         />
       ) : (
-        <div className="bg-white rounded-lg border border-[#E5E7E2] shadow-xs overflow-hidden">
+        <div className="bg-white rounded-xl border border-[#E5E7E2] shadow-[0_1px_2px_rgba(32,35,31,0.04)] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-[#F7F7F4]/70 text-[#747970] font-medium border-b border-[#E5E7E2]">
@@ -346,7 +378,8 @@ export default function PaymentsPage() {
                   <th className="py-3 px-4">Date</th>
                   <th className="py-3 px-4">Method</th>
                   <th className="py-3 px-4">Amount</th>
-                  <th className="py-3 px-4 text-right">Status</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5E7E2]">
@@ -383,11 +416,33 @@ export default function PaymentsPage() {
                         {p.method}
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-semibold text-[#20231F] text-sm">
+                    <td className="py-3 px-4 font-semibold text-[#20231F] text-sm tabular-nums">
                       {formatINR(p.amount)}
                     </td>
-                    <td className="py-3 px-4 text-right">
+                    <td className="py-3 px-4">
                       <StatusBadge status={p.status} />
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <select
+                          value={p.status}
+                          onChange={(e) => handleStatusChange(p._id, e.target.value)}
+                          aria-label="Update payment status"
+                          className="px-2 py-1 text-xs bg-white border border-[#E5E7E2] rounded cursor-pointer"
+                        >
+                          <option value="Successful">Successful</option>
+                          <option value="Pending">Pending</option>
+                          <option value="Failed">Failed</option>
+                        </select>
+                        <button
+                          onClick={() => handleDelete(p._id)}
+                          className="p-1 rounded text-[#747970] hover:text-[#B94B45] hover:bg-[#B94B45]/10 transition-colors cursor-pointer"
+                          title="Delete payment"
+                          aria-label="Delete payment"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -397,10 +452,10 @@ export default function PaymentsPage() {
                   <td colSpan={5} className="py-2.5 px-4 text-[#747970]">
                     Total ({filteredPayments.length} transactions)
                   </td>
-                  <td className="py-2.5 px-4 font-bold text-[#20231F]">
+                  <td className="py-2.5 px-4 font-bold text-[#20231F] tabular-nums">
                     {formatINR(filteredPayments.reduce((acc, curr) => acc + (curr.amount || 0), 0))}
                   </td>
-                  <td></td>
+                  <td colSpan={2}></td>
                 </tr>
               </tfoot>
             </table>

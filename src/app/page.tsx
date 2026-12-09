@@ -101,46 +101,46 @@ export default function HomePage() {
         <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[560px] h-[240px] rounded-full bg-[#426B50]/10 blur-3xl pointer-events-none" />
 
         <div className="relative text-center max-w-3xl mx-auto space-y-6">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#426B50]/25 bg-[#F7F7F4] text-[#426B50] text-xs font-semibold">
+          <div className="animate-fade-up inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#426B50]/25 bg-[#F7F7F4] text-[#426B50] text-xs font-semibold">
             <Sparkles className="w-3.5 h-3.5" />
             <span>ReserveX — All-in-One Freelance Workspace</span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-[#20231F] leading-[1.1]">
+          <h1 className="animate-fade-up delay-100 text-4xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-[#20231F] leading-[1.1]">
             Every project. Every client.{" "}
             <span className="text-[#426B50]">Everything in sync.</span>
           </h1>
 
-          <p className="text-base sm:text-lg text-[#747970] max-w-2xl mx-auto leading-relaxed">
+          <p className="animate-fade-up delay-200 text-base sm:text-lg text-[#747970] max-w-2xl mx-auto leading-relaxed">
             A calm, light-first business platform built for freelancers and
             creative studios to manage clients, milestones, Kanban tasks,
             deliverables, and INR cashflow from one unified dashboard.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <div className="animate-fade-up delay-300 flex flex-wrap items-center justify-center gap-3 pt-2">
             <Link
               href="/signup"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#426B50] text-white font-semibold text-sm hover:bg-[#34573F] transition-all shadow-sm"
+              className="group inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#426B50] text-white font-semibold text-sm hover:bg-[#34573F] hover:-translate-y-0.5 active:translate-y-0 transition-all shadow-sm hover:shadow-md"
             >
               <span>Create Free Account</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
             <Link
               href="/login"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg border border-[#E5E7E2] bg-white text-[#20231F] font-semibold text-sm hover:bg-[#F7F7F4] transition-all"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg border border-[#E5E7E2] bg-white text-[#20231F] font-semibold text-sm hover:bg-[#F7F7F4] hover:-translate-y-0.5 transition-all"
             >
               <span>Sign In</span>
             </Link>
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-medium text-[#426B50] hover:bg-[#426B50]/5 transition-colors"
+              className="group inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-medium text-[#426B50] hover:bg-[#426B50]/5 transition-colors"
             >
               <span>Explore Live Demo</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-6 pt-6 text-xs text-[#747970] border-t border-[#E5E7E2]/70 max-w-xl mx-auto">
+          <div className="animate-fade-up delay-300 flex flex-wrap items-center justify-center gap-6 pt-6 text-xs text-[#747970] border-t border-[#E5E7E2]/70 max-w-xl mx-auto">
             <div className="flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-[#426B50]" />
               <span>Contracts &amp; Milestones</span>
@@ -156,8 +156,8 @@ export default function HomePage() {
           </div>
 
           {/* Interactive Workspace Preview Card */}
-          <div className="pt-8">
-            <div className="rounded-xl border border-[#E5E7E2] bg-[#F7F7F4]/90 p-4 sm:p-5 text-left shadow-sm">
+          <div className="pt-8 animate-fade-up delay-400">
+            <div className="rounded-xl border border-[#E5E7E2] bg-[#F7F7F4]/90 p-4 sm:p-5 text-left shadow-sm hover:shadow-md transition-shadow duration-300">
               <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#E5E7E2]">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#B94B45]/70" />
@@ -167,13 +167,14 @@ export default function HomePage() {
                     reservex.app / dashboard
                   </span>
                 </div>
-                <span className="text-[11px] font-medium text-[#426B50] bg-[#426B50]/10 px-2.5 py-0.5 rounded-full">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#426B50] bg-[#426B50]/10 px-2.5 py-0.5 rounded-full">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#3F7954] animate-pulse" />
                   Live Studio Overview
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="p-3.5 rounded-lg bg-white border border-[#E5E7E2]">
+                <div className="p-3.5 rounded-lg bg-white border border-[#E5E7E2] hover:border-[#426B50]/35 hover:-translate-y-0.5 transition-all duration-200">
                   <div className="flex items-center justify-between text-[11px] text-[#747970]">
                     <span>Revenue Collected</span>
                     <TrendingUp className="w-3.5 h-3.5 text-[#3F7954]" />
@@ -186,7 +187,7 @@ export default function HomePage() {
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-lg bg-white border border-[#E5E7E2]">
+                <div className="p-3.5 rounded-lg bg-white border border-[#E5E7E2] hover:border-[#426B50]/35 hover:-translate-y-0.5 transition-all duration-200">
                   <div className="flex items-center justify-between text-[11px] text-[#747970]">
                     <span>Website Redesign</span>
                     <span className="text-[10px] font-semibold text-[#426B50] bg-[#426B50]/10 px-1.5 py-0.5 rounded">
@@ -201,7 +202,7 @@ export default function HomePage() {
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-lg bg-white border border-[#E5E7E2]">
+                <div className="p-3.5 rounded-lg bg-white border border-[#E5E7E2] hover:border-[#426B50]/35 hover:-translate-y-0.5 transition-all duration-200">
                   <div className="flex items-center justify-between text-[11px] text-[#747970]">
                     <span>Deliverable Sign-off</span>
                     <CheckCircle2 className="w-3.5 h-3.5 text-[#426B50]" />
@@ -258,7 +259,7 @@ export default function HomePage() {
           {FEATURES.map((feature) => (
             <div
               key={feature.href}
-              className="group p-6 rounded-xl bg-white border border-[#E5E7E2] shadow-[0_1px_2px_rgba(32,35,31,0.04)] hover:border-[#426B50]/40 hover:shadow-md transition-all flex flex-col justify-between space-y-4"
+              className="group p-6 rounded-xl bg-white border border-[#E5E7E2] shadow-[0_1px_2px_rgba(32,35,31,0.04)] hover:border-[#426B50]/40 hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between space-y-4"
             >
               <div className="space-y-3">
                 <div className="w-10 h-10 rounded-lg bg-[#426B50]/10 flex items-center justify-center text-[#426B50] group-hover:bg-[#426B50] group-hover:text-white transition-colors">
@@ -300,7 +301,7 @@ export default function HomePage() {
           {WORKFLOW_STEPS.map((item) => (
             <div
               key={item.step}
-              className="p-6 rounded-xl bg-white border border-[#E5E7E2] shadow-[0_1px_2px_rgba(32,35,31,0.04)] space-y-3"
+              className="p-6 rounded-xl bg-white border border-[#E5E7E2] shadow-[0_1px_2px_rgba(32,35,31,0.04)] hover:border-[#426B50]/35 hover:shadow-md hover:-translate-y-1 transition-all duration-200 space-y-3"
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-[#426B50] bg-[#426B50]/10 px-2.5 py-1 rounded-md">

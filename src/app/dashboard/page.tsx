@@ -254,7 +254,7 @@ export default function DashboardPage() {
   const totalStatuses = (data?.statusDistribution || []).reduce((acc, s) => acc + s.count, 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-up">
       {/* Dashboard Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#E5E7E2]/80">
         <div>

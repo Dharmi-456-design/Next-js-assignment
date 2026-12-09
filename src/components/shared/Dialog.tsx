@@ -50,7 +50,7 @@ export function Dialog({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-[#20231F]/40 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-[#20231F]/40 backdrop-blur-xs animate-fade-in"
         onClick={onClose}
       />
 
@@ -59,7 +59,7 @@ export function Dialog({
         role="dialog"
         aria-modal="true"
         className={cn(
-          "relative w-full bg-white rounded-xl border border-[#E5E7E2] shadow-2xl overflow-hidden z-10 transition-all my-auto",
+          "relative w-full bg-white rounded-xl border border-[#E5E7E2] shadow-2xl overflow-hidden z-10 animate-scale-in my-auto",
           maxWidthClass
         )}
       >

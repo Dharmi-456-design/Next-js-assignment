@@ -432,7 +432,7 @@ export default function ProjectsPage() {
             return (
               <div
                 key={p._id}
-                className="p-5 rounded-lg bg-white border border-[#E5E7E2] shadow-xs flex flex-col justify-between space-y-4 hover:border-[#426B50]/30 transition-all"
+                className="p-5 rounded-xl bg-white border border-[#E5E7E2] shadow-xs flex flex-col justify-between space-y-4 hover:border-[#426B50]/35 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">

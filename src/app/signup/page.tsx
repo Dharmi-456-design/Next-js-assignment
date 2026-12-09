@@ -75,7 +75,7 @@ export default function SignupPage() {
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center py-8">
-      <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-5 bg-white rounded-2xl border border-[#E5E7E2] shadow-[0_12px_36px_-14px_rgba(32,35,31,0.1)] overflow-hidden">
+      <div className="animate-fade-up w-full max-w-4xl grid grid-cols-1 lg:grid-cols-5 bg-white rounded-2xl border border-[#E5E7E2] shadow-[0_12px_36px_-14px_rgba(32,35,31,0.1)] overflow-hidden">
         {/* Left Light Info Panel */}
         <div className="lg:col-span-2 bg-[#F7F7F4] border-b lg:border-b-0 lg:border-r border-[#E5E7E2] p-7 sm:p-8 flex flex-col justify-between space-y-8">
           <div className="space-y-6">

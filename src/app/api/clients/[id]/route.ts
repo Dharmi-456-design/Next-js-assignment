@@ -1,6 +1,15 @@
 import { NextResponse } from "next/server";
 import connectToDatabase, { isValidObjectId } from "@/lib/db";
-import { Client, Project, Payment } from "@/models";
+import {
+  Client,
+  Project,
+  Payment,
+  Task,
+  Milestone,
+  Deliverable,
+  Activity,
+  Comment,
+} from "@/models";
 
 // GET /api/clients/[id] — returns a single client with projects, payments, and financials.
 export async function GET(
@@ -113,6 +122,23 @@ export async function DELETE(
     if (!client) {
       return NextResponse.json({ error: "Client not found" }, { status: 404 });
     }
+
+    const clientProjects = await Project.find({ clientId: id }).select("_id").lean();
+    const projectIds = clientProjects.map((p) => p._id);
+
+    await Promise.all([
+      Project.deleteMany({ clientId: id }),
+      Payment.deleteMany({ clientId: id }),
+      Activity.deleteMany({ clientId: id }),
+      ...(projectIds.length > 0
+        ? [
+            Task.deleteMany({ projectId: { $in: projectIds } }),
+            Milestone.deleteMany({ projectId: { $in: projectIds } }),
+            Deliverable.deleteMany({ projectId: { $in: projectIds } }),
+            Comment.deleteMany({ projectId: { $in: projectIds } }),
+          ]
+        : []),
+    ]);
 
     return NextResponse.json({ success: true, message: "Client deleted" });
   } catch (error) {

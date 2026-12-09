@@ -149,6 +149,15 @@ export async function DELETE(
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
 
+    await Promise.all([
+      Task.deleteMany({ projectId: id }),
+      Milestone.deleteMany({ projectId: id }),
+      Deliverable.deleteMany({ projectId: id }),
+      Payment.deleteMany({ projectId: id }),
+      Activity.deleteMany({ projectId: id }),
+      Comment.deleteMany({ projectId: id }),
+    ]);
+
     return NextResponse.json({ success: true, message: "Project deleted" });
   } catch (error) {
     console.error("[DELETE /api/projects/:id]", error);

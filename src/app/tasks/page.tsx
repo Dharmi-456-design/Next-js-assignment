@@ -346,7 +346,7 @@ export default function TasksPage() {
                 return (
                   <div
                     key={task._id}
-                    className={`p-3.5 rounded-xl bg-white border border-[#E5E7E2] shadow-xs space-y-2.5 hover:border-[#426B50]/40 transition-all ${PRIORITY_BORDER[task.priority] || ""}`}
+                    className={`p-3.5 rounded-xl bg-white border border-[#E5E7E2] shadow-xs space-y-2.5 hover:border-[#426B50]/40 hover:shadow-sm hover:-translate-y-0.5 transition-all duration-200 ${PRIORITY_BORDER[task.priority] || ""}`}
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span className="text-[11px] font-medium text-[#747970] line-clamp-1">
@@ -414,7 +414,7 @@ export default function TasksPage() {
                 return (
                   <div
                     key={task._id}
-                    className={`p-3.5 rounded-xl bg-white border border-[#E5E7E2] shadow-xs space-y-2.5 hover:border-[#426B50]/40 transition-all ${PRIORITY_BORDER[task.priority] || ""}`}
+                    className={`p-3.5 rounded-xl bg-white border border-[#E5E7E2] shadow-xs space-y-2.5 hover:border-[#426B50]/40 hover:shadow-sm hover:-translate-y-0.5 transition-all duration-200 ${PRIORITY_BORDER[task.priority] || ""}`}
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span className="text-[11px] font-medium text-[#747970] line-clamp-1">
